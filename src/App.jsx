@@ -23,18 +23,13 @@ function sm2(card, quality) {
 
 // ── Claude API ─────────────────────────────────────────────────────────────
 async function generateFlashcards(text) {
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
+  const response = await fetch("/api/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 1000,
-      messages: [{ role: "user", content: `You are a study assistant. Read the following notes and generate exactly 10 flashcards.\nReturn ONLY a valid JSON array with no markdown, no backticks, no explanation.\nFormat: [{"question":"...","answer":"..."}]\nCover key concepts, definitions, and important facts.\n\nNOTES:\n${text.slice(0, 3000)}` }]
-    })
+    body: JSON.stringify({ text })
   });
   const data = await response.json();
-  const raw = data.content.map(b => b.text || "").join("");
-  return JSON.parse(raw.replace(/```json|```/g, "").trim());
+  return data.cards;
 }
 
 // ── CDN Loader + File Parsers ───────────────────────────────────────────────
