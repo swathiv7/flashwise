@@ -23,13 +23,18 @@ function sm2(card, quality) {
 
 // ── Claude API ─────────────────────────────────────────────────────────────
 async function generateFlashcards(text) {
-  const response = await fetch("/api/generate", {
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text })
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: `You are a study assistant. Read the following notes and generate exactly 10 flashcards.\nReturn ONLY a valid JSON array with no markdown, no backticks, no explanation.\nFormat: [{"question":"...","answer":"..."}]\nCover key concepts, definitions, and important facts.\n\nNOTES:\n${text.slice(0, 3000)}` }]
+    })
   });
   const data = await response.json();
-  return data.cards;
+  const raw = data.content.map(b => b.text || "").join("");
+  return JSON.parse(raw.replace(/```json|```/g, "").trim());
 }
 
 // ── CDN Loader + File Parsers ───────────────────────────────────────────────
@@ -82,18 +87,19 @@ const newDeck = () => ({
 // ── Styles ─────────────────────────────────────────────────────────────────
 const S = `
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body,#root{width:100%;min-height:100vh}
   :root{
     --ink:#0f0f0f;--paper:#faf8f3;--cream:#f2ede2;
     --amber:#c8862a;--amber-light:#e8a83e;--amber-pale:#fdf3e0;
     --muted:#7a7060;--border:#d8d0be;
     --shadow:0 8px 40px rgba(0,0,0,0.12);--radius:16px;
   }
-  body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink)}
+  body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh}
   h1,h2,h3{font-family:'Playfair Display',serif}
-  .app{min-height:100vh;display:flex;flex-direction:column;align-items:center}
+  .app{min-height:100vh;display:flex;flex-direction:column;width:100%}
 
   .header{padding:16px 32px;display:flex;align-items:center;justify-content:space-between;
-    border-bottom:1px solid var(--border);background:var(--paper);position:sticky;top:0;z-index:100}
+    border-bottom:1px solid var(--border);background:var(--paper);position:sticky;top:0;z-index:100;width:100%}
   .logo{display:flex;align-items:center;gap:10px}
   .logo-icon{width:36px;height:36px;background:var(--ink);border-radius:8px;
     display:flex;align-items:center;justify-content:center;color:var(--amber);font-size:18px}
@@ -101,7 +107,7 @@ const S = `
 
   /* Deck tab bar */
   .tab-bar{display:flex;align-items:center;background:var(--cream);
-    border-bottom:1.5px solid var(--border);padding:0 24px;
+    border-bottom:1.5px solid var(--border);padding:0 24px;;width:100%
     overflow-x:auto;position:sticky;top:69px;z-index:99;gap:2px}
   .tab-bar::-webkit-scrollbar{height:3px}
   .tab-bar::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
@@ -141,7 +147,7 @@ const S = `
   .btn-ghost:hover{color:var(--ink);background:var(--cream);border-radius:8px}
   .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none!important}
 
-  .main{flex:1;padding:40px 32px;max-width:960px;margin:0 auto;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+  .main{flex:1;padding:40px 32px;max-width:960px;width:100%;margin-left:auto;margin-right:auto;display:block}
 
   /* Upload */
   .hero{text-align:center;padding:48px 0 36px}
