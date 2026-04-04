@@ -23,18 +23,28 @@ function sm2(card, quality) {
 
 // ── Claude API ─────────────────────────────────────────────────────────────
 async function generateFlashcards(text) {
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 1000,
-      messages: [{ role: "user", content: `You are a study assistant. Read the following notes and generate exactly 10 flashcards.\nReturn ONLY a valid JSON array with no markdown, no backticks, no explanation.\nFormat: [{"question":"...","answer":"..."}]\nCover key concepts, definitions, and important facts.\n\nNOTES:\n${text.slice(0, 3000)}` }]
-    })
-  });
-  const data = await response.json();
-  const raw = data.content.map(b => b.text || "").join("");
-  return JSON.parse(raw.replace(/```json|```/g, "").trim());
+  try {
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text })
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+      throw new Error(errorData.error || `Server error: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    if (!data.cards || !Array.isArray(data.cards)) {
+      throw new Error("Invalid response format from server");
+    }
+    
+    return data.cards;
+  } catch (err) {
+    throw new Error(err.message || "Failed to generate flashcards");
+  }
 }
 
 // ── CDN Loader + File Parsers ───────────────────────────────────────────────
@@ -298,7 +308,10 @@ export default function App() {
       const cards = (await generateFlashcards(d.notes)).map((c, i) => ({ ...c, id: `${id}-${i}` }));
       const title = d.fileName && !d.fileName.startsWith("⏳") ? d.fileName.replace(/\.\w+$/, "") : "My Flashcard Deck";
       upd(id, { cards, title, screen: "deck", currentIdx: 0, flipped: false, reviews: {} });
-    } catch { showToast("Error generating cards. Check API key & try again."); upd(id, { screen: "upload" }); }
+    } catch (err) { 
+      showToast(`❌ ${err.message || "Error generating cards"}`); 
+      upd(id, { screen: "upload" }); 
+    }
   };
 
   const handleRating = (id, quality) => {
