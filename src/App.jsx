@@ -90,7 +90,7 @@ const S = `
   }
   body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink)}
   h1,h2,h3{font-family:'Playfair Display',serif}
-  .app{min-height:100vh;display:flex;flex-direction:column}
+  .app{min-height:100vh;display:flex;flex-direction:column;align-items:center}
 
   .header{padding:16px 32px;display:flex;align-items:center;justify-content:space-between;
     border-bottom:1px solid var(--border);background:var(--paper);position:sticky;top:0;z-index:100}
@@ -141,7 +141,7 @@ const S = `
   .btn-ghost:hover{color:var(--ink);background:var(--cream);border-radius:8px}
   .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none!important}
 
-  .main{flex:1;padding:40px 32px;max-width:960px;margin:0 auto;width:100%}
+  .main{flex:1;padding:40px 32px;max-width:960px;margin:0 auto;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
 
   /* Upload */
   .hero{text-align:center;padding:48px 0 36px}
